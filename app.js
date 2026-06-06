@@ -9,6 +9,141 @@ const SCOPES = "playlist-modify-public playlist-modify-private playlist-read-pri
 let currentPlaylistData = null;
 let spotifyAccessToken = localStorage.getItem('spotify_token');
 
+// --- Gestione UI Stato ---
+function updateUIStatus(name) {
+    const loginBtn = document.getElementById('login-btn');
+    const profile = document.getElementById('user-profile');
+    const userName = document.getElementById('user-name');
+    
+    if (!loginBtn || !profile || !userName) return;
+
+    if (name) {
+        loginBtn.style.display = 'none';
+        profile.style.display = 'flex';
+        userName.textContent = name;
+    } else {
+        loginBtn.style.display = 'inline-block';
+        profile.style.display = 'none';
+    }
+}
+
+async function fetchSpotifyUser() {
+    try {
+        const res = await fetch('https://api.spotify.com/v1/me', {
+            headers: { 'Authorization': `Bearer ${spotifyAccessToken}` }
+        });
+        if (res.ok) {
+            const data = await res.json();
+            updateUIStatus(data.display_name);
+        } else {
+            window.spotifyLogout();
+        }
+    } catch (e) {
+        console.error("Spotify User Fetch Error:", e);
+    }
+}
+
+function checkSpotifyStatus() {
+    if (spotifyAccessToken) {
+        const betaContent = document.getElementById('beta-content');
+        if(betaContent) betaContent.style.display = 'none';
+        const organizerUi = document.getElementById('organizer-ui');
+        if(organizerUi) organizerUi.style.display = 'block';
+    }
+}
+
+// --- Funzioni Globali caricate subito per l'HTML ---
+
+window.connectSpotify = () => {
+    const url = `https://accounts.spotify.com/authorize?client_id=${SPOTIFY_CLIENT_ID}&response_type=token&redirect_uri=${encodeURIComponent(REDIRECT_URI)}&scope=${encodeURIComponent(SCOPES)}`;
+    window.location.href = url;
+};
+
+window.spotifyLogout = () => {
+    localStorage.removeItem('spotify_token');
+    spotifyAccessToken = null;
+    updateUIStatus(null);
+    const betaContent = document.getElementById('beta-content');
+    if(betaContent) betaContent.style.display = 'block';
+    const organizerUi = document.getElementById('organizer-ui');
+    if(organizerUi) organizerUi.style.display = 'none';
+};
+
+window.pickMood = (el, key) => {
+    document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('vibeInput').value = el.textContent.trim();
+    window.generate();
+};
+
+window.generate = async () => {
+    const prompt = document.getElementById('vibeInput').value.trim();
+    if (!prompt) return;
+    if (!spotifyAccessToken) return alert("Collega il tuo account Spotify per generare la tua playlist!");
+
+    const btn = document.getElementById('genBtn');
+    btn.classList.add('loading');
+    btn.innerHTML = '<div class="spinner"></div> Generando...';
+
+    try {
+        const response = await fetch('/api/generate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ prompt })
+        });
+        const data = await response.json();
+        currentPlaylistData = data;
+        document.getElementById('results').classList.add('visible');
+        document.getElementById('exportSection').style.display = 'block';
+        document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+        renderPlaylist(data);
+    } catch (e) {
+        alert("Errore di connessione al server.");
+    } finally {
+        btn.classList.remove('loading');
+        btn.innerHTML = `<svg width="15" height="15" viewBox="0 0 15 15" fill="none"><path d="M2 7.5H13M8.5 3L13 7.5L8.5 12" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg> Crea playlist`;
+    }
+};
+
+window.saveToSpotify = async () => {
+    if (!spotifyAccessToken) return window.connectSpotify();
+    if (!currentPlaylistData) return;
+
+    const btn = document.querySelector('#exportSection button');
+    btn.textContent = "Esportazione...";
+    btn.disabled = true;
+
+    try {
+        const response = await fetch('/api/create-playlist', {
+            method: 'POST',
+            headers: { 
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${spotifyAccessToken}`
+            },
+            body: JSON.stringify({ 
+                name: currentPlaylistData.label,
+                tracks: currentPlaylistData.tracks.map(t => `${t.n} ${t.a}`)
+            })
+        });
+        
+        if (response.ok) {
+            alert("Playlist creata con successo nel tuo profilo Spotify!");
+        } else {
+            throw new Error("Token scaduto");
+        }
+    } catch (e) {
+        alert("La sessione Spotify è scaduta. Ricollega l'account.");
+        window.connectSpotify();
+    } finally {
+        btn.textContent = "Esporta su Spotify";
+        btn.disabled = false;
+    }
+};
+
+window.runOrganizer = () => {
+    alert("Funzionalità Beta: Analisi delle tue playlist in corso... Riceverai una notifica quando l'IA avrà finito di spostare i brani.");
+};
+
 // CONFIGURAZIONE FIREBASE (Sostituisci con i tuoi dati dalla console Firebase)
 const firebaseConfig = {
     apiKey: "AIzaSy...", // IMPORTANTE: Inserisci qui la tua API Key reale da Firebase Settings
@@ -23,22 +158,6 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const provider = new GoogleAuthProvider();
-
-// --- Gestione UI Stato ---
-function updateUIStatus(name) {
-    const loginBtn = document.getElementById('login-btn');
-    const profile = document.getElementById('user-profile');
-    const userName = document.getElementById('user-name');
-    if (name) {
-        loginBtn.style.display = 'none';
-        profile.style.display = 'flex';
-        userName.textContent = name;
-    } else {
-        loginBtn.style.display = 'inline-block';
-        profile.style.display = 'none';
-    }
-}
-
 // Firebase Auth (silenzioso)
 onAuthStateChanged(auth, (user) => {});
 
@@ -90,75 +209,6 @@ function renderPlaylist(data) {
     });
 }
 
-window.pickMood = (el, key) => {
-    document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
-    el.classList.add('active');
-    document.getElementById('vibeInput').value = el.textContent.trim();
-    window.generate();
-};
-
-// --- Chiamata al Backend ---
-window.generate = async () => {
-    const prompt = document.getElementById('vibeInput').value.trim();
-    if (!prompt) return;
-    if (!spotifyAccessToken) return alert("Collega il tuo account Spotify per generare la tua playlist!");
-
-    const btn = document.getElementById('genBtn');
-    btn.classList.add('loading');
-    btn.innerHTML = '<div class="spinner"></div> Generando...';
-
-    try {
-        const response = await fetch('/api/generate', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ prompt })
-        });
-        const data = await response.json();
-        currentPlaylistData = data;
-        document.getElementById('results').classList.add('visible');
-        document.getElementById('exportSection').style.display = 'block';
-        document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
-        renderPlaylist(data);
-    } catch (e) {
-        alert("Errore di connessione al server.");
-    } finally {
-        btn.classList.remove('loading');
-        btn.innerHTML = `<svg width="15" height="15" viewBox="0 0 15 15" fill="none"><path d="M2 7.5H13M8.5 3L13 7.5L8.5 12" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg> Crea playlist`;
-    }
-};
-
-// --- Integrazione Spotify Reale ---
-window.connectSpotify = () => {
-    const url = `https://accounts.spotify.com/authorize?client_id=${SPOTIFY_CLIENT_ID}&response_type=token&redirect_uri=${encodeURIComponent(REDIRECT_URI)}&scope=${encodeURIComponent(SCOPES)}`;
-    window.location.href = url;
-};
-
-window.spotifyLogout = () => {
-    localStorage.removeItem('spotify_token');
-    spotifyAccessToken = null;
-    updateUIStatus(null);
-    const betaContent = document.getElementById('beta-content');
-    if(betaContent) betaContent.style.display = 'block';
-    const organizerUi = document.getElementById('organizer-ui');
-    if(organizerUi) organizerUi.style.display = 'none';
-};
-
-async function fetchSpotifyUser() {
-    try {
-        const res = await fetch('https://api.spotify.com/v1/me', {
-            headers: { 'Authorization': `Bearer ${spotifyAccessToken}` }
-        });
-        if (res.ok) {
-            const data = await res.json();
-            updateUIStatus(data.display_name);
-        } else {
-            window.spotifyLogout();
-        }
-    } catch (e) {
-        console.error("Spotify User Fetch Error:", e);
-    }
-}
-
 // Cattura il token dopo il redirect
 window.addEventListener('load', () => {
     const hash = window.location.hash.substring(1).split('&').reduce((initial, item) => {
@@ -180,51 +230,3 @@ window.addEventListener('load', () => {
         checkSpotifyStatus();
     }
 });
-
-function checkSpotifyStatus() {
-    if (spotifyAccessToken) {
-        const betaContent = document.getElementById('beta-content');
-        if(betaContent) betaContent.style.display = 'none';
-        const organizerUi = document.getElementById('organizer-ui');
-        if(organizerUi) organizerUi.style.display = 'block';
-    }
-}
-
-window.saveToSpotify = async () => {
-    if (!spotifyAccessToken) return connectSpotify();
-    if (!currentPlaylistData) return;
-
-    const btn = document.querySelector('#exportSection button');
-    btn.textContent = "Esportazione...";
-    btn.disabled = true;
-
-    try {
-        const response = await fetch('/api/create-playlist', {
-            method: 'POST',
-            headers: { 
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${spotifyAccessToken}`
-            },
-            body: JSON.stringify({ 
-                name: currentPlaylistData.label,
-                tracks: currentPlaylistData.tracks.map(t => `${t.n} ${t.a}`)
-            })
-        });
-        
-        if (response.ok) {
-            alert("Playlist creata con successo nel tuo profilo Spotify!");
-        } else {
-            throw new Error("Token scaduto");
-        }
-    } catch (e) {
-        alert("La sessione Spotify è scaduta. Ricollega l'account.");
-        connectSpotify();
-    } finally {
-        btn.textContent = "Esporta su Spotify";
-        btn.disabled = false;
-    }
-};
-
-window.runOrganizer = () => {
-    alert("Funzionalità Beta: Analisi delle tue playlist in corso... Riceverai una notifica quando l'IA avrà finito di spostare i brani.");
-};
