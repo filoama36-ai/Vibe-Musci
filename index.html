@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VibePlaylist — Crea la playlist perfetta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --blue: #2563EB;
+    --blue-light: #3B82F6;
+    --blue-pale: #EFF6FF;
+    --blue-mid: #DBEAFE;
+    --text: #0F172A;
+    --text-2: #334155;
+    --text-3: #64748B;
+    --text-4: #94A3B8;
+    --border: #E2E8F0;
+    --surface: #F8FAFC;
+    --white: #ffffff;
+    --radius: 14px;
+    --radius-sm: 8px;
+    --radius-pill: 999px;
+    --spotify-green: #1DB954;
+    --purple: #8B5CF6;
+  }
+
+  /* Mood Cards Custom Styling */
+  .mood-card {
+    background: #fff;
+    padding: 32px;
+    border-radius: 24px;
+    border: 1px solid var(--border);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    text-align: left;
+  }
+  .mood-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.05);
+    border-color: var(--blue-mid);
+  }
+  .mood-icon-box {
+    width: 48px; height: 48px;
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; margin-bottom: 20px;
+    background: var(--surface);
+  }
+
+  /* Beta Lab Modern UI */
+  .beta-section {
+    padding: 120px 24px;
+    max-width: 900px; margin: 0 auto;
+  }
+  .beta-card {
+    background: linear-gradient(145deg, #1e293b 0%, #0f172a 100%);
+    padding: 60px 40px;
+    border-radius: 40px;
+    color: #fff;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 40px 80px rgba(15, 23, 42, 0.25);
+    text-align: center;
+  }
+  .beta-card::after {
+    content: ''; position: absolute; top: -50%; right: -20%;
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, var(--blue) 0%, transparent 70%);
+    opacity: 0.15; filter: blur(60px); pointer-events: none;
+  }
+  .glass-textarea {
+    background: rgba(255,255,255,0.04) !important;
+    border: 1px solid rgba(255,255,255,0.1) !important;
+    color: #fff !important;
+    border-radius: 18px !important;
+    padding: 20px !important;
+    width: 100%; margin-top: 10px;
+    backdrop-filter: blur(10px);
+    transition: all 0.2s;
+    font-family: inherit;
+    font-size: 15px;
+    resize: none;
+  }
+  .glass-textarea:focus {
+    background: rgba(255,255,255,0.08) !important;
+    border-color: var(--blue) !important;
+    outline: none;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: #ffffff;
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 40px;
+    height: 62px;
+    background: rgba(255,255,255,0.82);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-bottom: 1px solid rgba(226,232,240,0.6);
+  }
+  .nav-logo {
+    display: flex; align-items: center; gap: 9px;
+    text-decoration: none;
+  }
+  .nav-logo svg { flex-shrink: 0; }
+  .nav-logo-text {
+    font-family: 'Sora', sans-serif;
+    font-size: 17px; font-weight: 600; color: var(--text);
+    letter-spacing: -0.3px;
+  }
+  .nav-logo-text span { color: var(--blue); }
+  .nav-center {
+    display: flex; align-items: center; gap: 6px;
+  }
+  .nav-link {
+    font-size: 14px; font-weight: 400; color: var(--text-2);
+    padding: 6px 14px; border-radius: var(--radius-sm);
+    cursor: pointer; transition: background 0.15s, color 0.15s;
+    text-decoration: none;
+  }
+  .nav-link:hover { background: var(--surface); color: var(--text); }
+  .nav-right { display: flex; align-items: center; gap: 10px; }
+  .btn-ghost {
+    font-size: 14px; font-weight: 500; color: var(--text-2);
+    padding: 7px 16px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: transparent; cursor: pointer;
+    transition: border-color 0.15s, color 0.15s, background 0.15s;
+  }
+  .btn-ghost:hover { border-color: var(--blue); color: var(--blue); background: var(--blue-pale); }
+  .btn-primary {
+    font-size: 14px; font-weight: 500; color: #fff;
+    padding: 7px 18px; border-radius: var(--radius-sm);
+    border: none; background: var(--blue); cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .btn-primary:hover { background: #1D4ED8; }
+  .btn-primary:active { transform: scale(0.97); }
+
+  /* ── HERO ── */
+  .hero {
+    position: relative;
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center;
+    padding: 120px 24px 80px;
+    overflow: hidden;
+  }
+
+  /* Blobs */
+  .blob {
+    position: absolute; border-radius: 50%;
+    filter: blur(72px); pointer-events: none; will-change: transform;
+  }
+  .blob-1 {
+    width: 560px; height: 420px;
+    background: radial-gradient(circle, #93C5FD 0%, #BFDBFE 60%, transparent 100%);
+    top: -160px; left: -120px; opacity: 0.55;
+    animation: blobDrift1 18s ease-in-out infinite;
+  }
+  .blob-2 {
+    width: 480px; height: 360px;
+    background: radial-gradient(circle, #A5B4FC 0%, #C7D2FE 60%, transparent 100%);
+    top: -100px; right: -100px; opacity: 0.45;
+    animation: blobDrift2 22s ease-in-out infinite;
+  }
+  .blob-3 {
+    width: 360px; height: 280px;
+    background: radial-gradient(circle, #BAE6FD 0%, #E0F2FE 60%, transparent 100%);
+    bottom: 60px; left: 30%; opacity: 0.5;
+    animation: blobDrift3 26s ease-in-out infinite;
+  }
+  .blob-4 {
+    width: 240px; height: 200px;
+    background: radial-gradient(circle, #6EE7F7 0%, #A5F3FC 60%, transparent 100%);
+    bottom: 120px; right: 10%; opacity: 0.35;
+    animation: blobDrift1 20s ease-in-out infinite reverse;
+  }
+
+  @keyframes blobDrift1 {
+    0%,100% { transform: translate(0,0) scale(1); }
+    33%      { transform: translate(30px,-20px) scale(1.06); }
+    66%      { transform: translate(-15px,25px) scale(0.95); }
+  }
+  @keyframes blobDrift2 {
+    0%,100% { transform: translate(0,0) scale(1); }
+    40%      { transform: translate(-25px,15px) scale(1.04); }
+    70%      { transform: translate(20px,-18px) scale(0.97); }
+  }
+  @keyframes blobDrift3 {
+    0%,100% { transform: translate(0,0) scale(1); }
+    50%      { transform: translate(18px,22px) scale(1.05); }
+  }
+
+  /* Dot grid overlay */
+  .hero::before {
+    content: '';
+    position: absolute; inset: 0;
+    background-image: radial-gradient(circle, #CBD5E1 1px, transparent 1px);
+    background-size: 28px 28px;
+    opacity: 0.22;
+    pointer-events: none;
+  }
+
+  .hero-content { position: relative; z-index: 2; max-width: 740px; }
+
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 500; color: var(--blue);
+    background: var(--blue-pale); border: 1px solid #BFDBFE;
+    padding: 5px 12px; border-radius: var(--radius-pill);
+    margin-bottom: 28px;
+    animation: fadeUp 0.6s ease both;
+  }
+  .hero-badge svg { flex-shrink: 0; }
+
+  .hero-title {
+    font-family: 'Sora', sans-serif;
+    font-size: clamp(36px, 6vw, 58px);
+    font-weight: 700; line-height: 1.1;
+    letter-spacing: -1.5px;
+    color: var(--text);
+    margin-bottom: 20px;
+    animation: fadeUp 0.6s 0.07s ease both;
+  }
+  .hero-title em { font-style: normal; color: var(--blue); }
+
+  .hero-sub {
+    font-size: 17px; font-weight: 400;
+    color: var(--text-3); line-height: 1.65;
+    max-width: 500px; margin: 0 auto 40px;
+    animation: fadeUp 0.6s 0.13s ease both;
+  }
+
+  /* Big search box */
+  .search-box {
+    background: rgba(255,255,255,0.92);
+    border: 1px solid #CBD5E1;
+    border-radius: 18px;
+    padding: 20px 20px 16px;
+    text-align: left;
+    max-width: 620px; margin: 0 auto 16px;
+    box-shadow: 0 4px 40px rgba(37,99,235,0.08), 0 1px 3px rgba(0,0,0,0.04);
+    animation: fadeUp 0.6s 0.18s ease both;
+  }
+  .search-top {
+    display: flex; align-items: flex-start; gap: 10px; margin-bottom: 14px;
+  }
+  .search-icon {
+    flex-shrink: 0; margin-top: 3px;
+    color: var(--blue);
+  }
+  .search-input {
+    flex: 1; border: none; outline: none; background: transparent;
+    font-family: 'Inter', sans-serif;
+    font-size: 16px; font-weight: 400;
+    color: var(--text); line-height: 1.5;
+    resize: none; min-height: 52px;
+  }
+  .search-input::placeholder { color: var(--text-4); }
+  .search-bottom {
+    display: flex; align-items: center; justify-content: space-between;
+    border-top: 1px solid var(--border); padding-top: 12px;
+  }
+  .search-hint {
+    font-size: 12px; color: var(--text-4);
+    display: flex; align-items: center; gap: 5px;
+  }
+  .search-hint kbd {
+    font-family: 'Inter', sans-serif;
+    font-size: 11px; color: var(--text-3);
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 4px; padding: 1px 5px;
+  }
+  .cta-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    padding: 10px 22px; border-radius: 10px;
+    border: none; background: var(--blue); color: #fff;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px; font-weight: 500;
+    cursor: pointer; transition: background 0.15s, transform 0.1s;
+    white-space: nowrap;
+  }
+  .cta-btn:hover { background: #1D4ED8; }
+  .cta-btn:active { transform: scale(0.97); }
+  .cta-btn.loading { background: #1E40AF; pointer-events: none; }
+  .spinner {
+    width: 14px; height: 14px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: #fff; border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+
+  /* Platforms */
+  .platforms-wrap {
+    max-width: 620px; margin: 0 auto;
+    animation: fadeUp 0.6s 0.24s ease both;
+  }
+  .platforms-label {
+    font-size: 12px; color: var(--text-4); margin-bottom: 14px;
+    text-align: center;
+  }
+  .platforms {
+    display: flex; align-items: center; justify-content: center;
+    gap: 28px; flex-wrap: wrap;
+  }
+  .platform {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 13px; font-weight: 500;
+    color: var(--text-3); opacity: 0.5;
+    transition: opacity 0.2s;
+    cursor: default;
+    white-space: nowrap;
+  }
+  .platform:hover { opacity: 0.85; }
+  .platform svg { flex-shrink: 0; }
+
+  /* Spotify green */
+  .p-spotify { }
+  .p-apple { }
+  .p-youtube { }
+  .p-tidal { }
+  .p-deezer { }
+
+  /* ── RESULTS SECTION ── */
+  .results {
+    max-width: 740px; margin: 0 auto;
+    padding: 0 24px 80px;
+    display: none;
+  }
+  .results.visible { display: block; animation: fadeUp 0.4s ease both; }
+
+  .results-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 20px; padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .results-title {
+    font-family: 'Sora', sans-serif;
+    font-size: 20px; font-weight: 600;
+    color: var(--text); letter-spacing: -0.3px;
+  }
+  .results-meta { font-size: 13px; color: var(--text-4); }
+
+  /* Mood chips */
+  .mood-row {
+    display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 20px;
+  }
+  .chip {
+    display: flex; align-items: center; gap: 5px;
+    padding: 5px 13px; border-radius: var(--radius-pill);
+    border: 1px solid var(--border);
+    font-size: 12px; font-weight: 500;
+    color: var(--text-3); background: var(--white);
+    cursor: pointer; transition: all 0.15s; white-space: nowrap;
+  }
+  .chip svg { flex-shrink: 0; }
+  .chip:hover { border-color: var(--blue-light); color: var(--blue); background: var(--blue-pale); }
+  .chip.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+
+  /* Wave visualizer */
+  .wave-vis {
+    display: flex; align-items: center; gap: 3px;
+    height: 36px; margin-bottom: 16px;
+  }
+  .wave-bar {
+    width: 3px; border-radius: 2px; opacity: 0.25;
+    transition: height 0.3s ease;
+  }
+
+  /* Track list */
+  .track-list { display: flex; flex-direction: column; gap: 5px; }
+
+  .track {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 14px; border-radius: 11px;
+    border: 1px solid #F1F5F9; background: var(--white);
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    animation: fadeUp 0.3s ease both;
+  }
+  .track:hover { border-color: #BFDBFE; background: var(--blue-pale); transform: translateX(2px); }
+
+  .track-num {
+    font-size: 12px; color: var(--text-4);
+    width: 18px; text-align: center; flex-shrink: 0;
+  }
+  .track:hover .track-num { display: none; }
+  .track-play {
+    display: none; width: 18px; text-align: center; flex-shrink: 0;
+    color: var(--blue);
+  }
+  .track:hover .track-play { display: flex; align-items: center; justify-content: center; }
+
+  .eq-thumb {
+    width: 38px; height: 38px; border-radius: 8px;
+    flex-shrink: 0;
+    display: flex; align-items: flex-end; justify-content: center;
+    gap: 2.5px; padding-bottom: 5px;
+  }
+  .eq-b {
+    width: 3.5px; border-radius: 2px 2px 0 0;
+    background: rgba(255,255,255,0.85);
+  }
+  .eq-b:nth-child(1) { animation: eb1 1.1s ease-in-out infinite; }
+  .eq-b:nth-child(2) { animation: eb2 0.85s ease-in-out infinite; }
+  .eq-b:nth-child(3) { animation: eb3 1.3s ease-in-out infinite; }
+  .eq-b:nth-child(4) { animation: eb4 0.95s ease-in-out infinite; }
+  .eq-b:nth-child(5) { animation: eb5 1.15s ease-in-out infinite; }
+
+  .track-info { flex: 1; min-width: 0; }
+  .track-name {
+    font-size: 14px; font-weight: 500; color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .track-artist {
+    font-size: 12px; color: var(--text-3); margin-top: 2px;
+  }
+  .track-right {
+    display: flex; align-items: center; gap: 10px; flex-shrink: 0;
+  }
+  .bpm { font-size: 11px; color: var(--text-4); }
+  .mood-tag {
+    font-size: 10px; font-weight: 600;
+    padding: 2px 9px; border-radius: var(--radius-pill);
+    letter-spacing: 0.02em;
+  }
+  .track-dur { font-size: 12px; color: var(--text-4); }
+
+  /* Animations */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes eb1 { 0%,100%{height:5px}  50%{height:20px} }
+  @keyframes eb2 { 0%,100%{height:16px} 50%{height:5px}  }
+  @keyframes eb3 { 0%,100%{height:9px}  50%{height:24px} }
+  @keyframes eb4 { 0%,100%{height:22px} 50%{height:7px}  }
+  @keyframes eb5 { 0%,100%{height:13px} 50%{height:26px} }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    nav { padding: 0 20px; }
+    .nav-center { display: none; }
+    .hero { padding: 100px 16px 60px; }
+    .bpm, .mood-tag { display: none; }
+    .track-right { gap: 6px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a class="nav-logo" href="#">
+    <svg width="34" height="24" viewBox="0 0 34 24" fill="none">
+      <path d="M2 9 L11 21 L17 12 Q19 17 21 14 Q23 11 25 13 Q27 15 30 11" stroke="#2563EB" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <span class="nav-logo-text"><span>Vibe</span>Playlist</span>
+  </a>
+
+  <div class="nav-center">
+    <a class="nav-link" href="#moods">Esplora Mood</a>
+    <a class="nav-link" href="#results">Generatore</a>
+    <a class="nav-link" href="#beta-lab">Beta Lab</a>
+  </div>
+
+  <div class="nav-right">
+    <div id="user-profile" style="display: none; align-items: center; gap: 10px;">
+      <span id="user-name" style="font-size: 14px; font-weight: 500;"></span>
+      <button class="btn-ghost" onclick="logout()">Esci</button>
+    </div>
+    <button id="login-btn" class="btn-ghost" onclick="loginWithGoogle()">Accedi</button>
+    <button class="btn-primary">Inizia gratis</button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+  <div class="blob blob-4"></div>
+
+  <div class="hero-content">
+    <div class="hero-badge">
+      <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+        <path d="M6.5 1L7.8 4.7H11.7L8.5 7L9.8 10.7L6.5 8.4L3.2 10.7L4.5 7L1.3 4.7H5.2L6.5 1Z" fill="#2563EB"/>
+      </svg>
+      Alimentato da intelligenza artificiale
+    </div>
+
+    <h1 class="hero-title">
+      Crea la playlist perfetta<br>
+      <em>in pochi secondi</em>
+    </h1>
+
+    <p class="hero-sub">
+      Il nostro generatore AI ti darà il pieno controllo creativo e trasformerà i tuoi pensieri in una playlist perfetta.
+    </p>
+
+    <div class="search-box">
+      <div class="search-top">
+        <svg class="search-icon" width="18" height="18" viewBox="0 0 18 18" fill="none">
+          <path d="M9 1.5L10.5 6H15L11.5 8.5L13 13L9 10.5L5 13L6.5 8.5L3 6H7.5L9 1.5Z" fill="#2563EB"/>
+        </svg>
+        <textarea id="vibeInput" class="search-input" rows="2"
+          placeholder="Che tipo di musica stai cercando? Es. pioggia domenicale, caffè e pensieri..."></textarea>
+      </div>
+      <div class="search-bottom">
+        <div class="search-hint">
+          Premi <kbd>Enter</kbd> per generare
+        </div>
+        <button class="cta-btn" id="genBtn" onclick="generate()">
+          <svg width="15" height="15" viewBox="0 0 15 15" fill="none">
+            <path d="M2 7.5H13M8.5 3L13 7.5L8.5 12" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Crea playlist
+        </button>
+      </div>
+    </div>
+
+    <div class="platforms-wrap">
+      <p class="platforms-label">Genera la tua playlist per Spotify, Apple Music, YouTube Music o qualsiasi servizio che ami</p>
+      <div class="platforms">
+        <div class="platform p-spotify">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <circle cx="8" cy="8" r="8" fill="#1DB954"/>
+            <path d="M11.2 10.4C9 9.1 6.3 9 4 9.7L3.7 8.8C6.2 8 9.2 8.1 11.7 9.5L11.2 10.4ZM12 8.3C9.3 6.8 5.9 6.5 3.3 7.3L3 6.2C5.9 5.3 9.7 5.6 12.7 7.3L12 8.3ZM12.1 6.1C9 4.4 4.9 4.3 2.2 5.2L1.9 4C4.8 3 9.3 3.1 12.7 5L12.1 6.1Z" fill="white"/>
+          </svg>
+          Spotify
+        </div>
+        <div class="platform p-apple">
+          <svg width="14" height="16" viewBox="0 0 14 16" fill="none">
+            <path d="M11.7 8.5C11.7 6.8 12.8 5.9 12.8 5.9C12 4.7 10.6 4.5 10.1 4.5C8.9 4.4 7.8 5.2 7.2 5.2C6.6 5.2 5.7 4.5 4.7 4.5C3.3 4.5 2 5.3 1.3 6.5C-0.2 9 0.9 12.8 2.4 14.9C3.1 15.9 3.9 17 5 16.9C6.1 16.9 6.5 16.2 7.8 16.2C9 16.2 9.4 16.9 10.5 16.9C11.6 16.9 12.4 15.9 13.1 14.9C13.7 14.1 13.9 13.3 14 13.3C14 13.2 11.7 12.4 11.7 8.5ZM9.3 3C9.9 2.3 10.3 1.3 10.2 0.3C9.3 0.3 8.3 0.9 7.6 1.6C7 2.2 6.5 3.2 6.6 4.1C7.6 4.2 8.6 3.7 9.3 3Z" fill="#555"/>
+          </svg>
+          Apple Music
+        </div>
+        <div class="platform p-youtube">
+          <svg width="18" height="14" viewBox="0 0 18 14" fill="none">
+            <rect x="0" y="0" width="18" height="14" rx="3" fill="#FF0000"/>
+            <path d="M7 4L12 7L7 10V4Z" fill="white"/>
+          </svg>
+          YouTube Music
+        </div>
+        <div class="platform p-tidal">
+          <svg width="16" height="14" viewBox="0 0 16 14" fill="none">
+            <path d="M0 4.7L2.7 2L5.3 4.7L2.7 7.3L0 4.7ZM5.3 4.7L8 2L10.7 4.7L8 7.3L5.3 4.7ZM10.7 4.7L13.3 2L16 4.7L13.3 7.3L10.7 4.7ZM2.7 9.3L5.3 6.7L8 9.3L5.3 12L2.7 9.3ZM8 9.3L10.7 6.7L13.3 9.3L10.7 12L8 9.3Z" fill="#333"/>
+          </svg>
+          Tidal
+        </div>
+        <div class="platform p-deezer">
+          <svg width="20" height="12" viewBox="0 0 20 12" fill="none">
+            <rect x="0"  y="8" width="3" height="4" rx="1" fill="#EF5466"/>
+            <rect x="4"  y="5" width="3" height="7" rx="1" fill="#EF5466"/>
+            <rect x="8"  y="3" width="3" height="9" rx="1" fill="#EF5466"/>
+            <rect x="12" y="0" width="3" height="12" rx="1" fill="#EF5466"/>
+            <rect x="16" y="3" width="3" height="9" rx="1" fill="#EF5466"/>
+          </svg>
+          Deezer
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MOOD EXPLAINER -->
+<section id="moods" style="padding: 120px 24px; background: var(--surface); border-top: 1px solid var(--border);">
+  <div style="max-width: 1000px; margin: 0 auto;">
+    <h2 style="font-family: 'Sora'; font-size: 36px; font-weight: 700; text-align: center; margin-bottom: 12px; letter-spacing: -1px;">La Scienza del Mood</h2>
+    <p style="text-align: center; color: var(--text-3); margin-bottom: 60px; font-size: 17px;">Come l'intelligenza artificiale interpreta le tue emozioni musicali.</p>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px;">
+      <div class="mood-card">
+        <div class="mood-icon-box" style="color: #EF4444;">⚡️</div>
+        <h3 style="font-family: 'Sora'; font-size: 18px; margin-bottom: 12px;">Energia & Workout</h3>
+        <p style="font-size: 15px; color: var(--text-3); line-height: 1.6;">Aumenta i livelli di dopamina con ritmi sopra i 120 BPM. Perfetto per superare i tuoi limiti fisici o iniziare la giornata con grinta.</p>
+      </div>
+      <div class="mood-card">
+        <div class="mood-icon-box" style="color: var(--purple);">🧠</div>
+        <h3 style="font-family: 'Sora'; font-size: 18px; margin-bottom: 12px;">Deep Focus</h3>
+        <p style="font-size: 15px; color: var(--text-3); line-height: 1.6;">Frequenze costanti e assenza di testi complessi per indurre lo stato di 'flow'. Ideale per sessioni di studio intenso o coding.</p>
+      </div>
+      <div class="mood-card">
+        <div class="mood-icon-box" style="color: var(--blue);">🌙</div>
+        <h3 style="font-family: 'Sora'; font-size: 18px; margin-bottom: 12px;">Notte & Pensieri</h3>
+        <p style="font-size: 15px; color: var(--text-3); line-height: 1.6;">Suoni riverberati e atmosfere lo-fi per accompagnare le riflessioni notturne o favorire il rilassamento pre-sonno.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- RESULTS -->
+<section class="results" id="results">
+  <div class="results-header">
+    <div class="results-title" id="resultTitle">La tua playlist</div>
+    <div class="results-meta" id="resultMeta"></div>
+  </div>
+
+  <div class="mood-row" id="moodRow">
+    <div class="chip" onclick="pickMood(this,'energia')">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M7 1L2 7H6L5 11L10 5H6L7 1Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
+      Energia
+    </div>
+    <div class="chip" onclick="pickMood(this,'relax')">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1C3.8 1 2 2.8 2 5C2 7.8 6 11 6 11C6 11 10 7.8 10 5C10 2.8 8.2 1 6 1Z" stroke="currentColor" stroke-width="1.3"/></svg>
+      Relax
+    </div>
+    <div class="chip" onclick="pickMood(this,'focus')">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="2" stroke="currentColor" stroke-width="1.3"/><circle cx="6" cy="6" r="5" stroke="currentColor" stroke-width="1.3"/></svg>
+      Focus
+    </div>
+    <div class="chip" onclick="pickMood(this,'malinconia')">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 3C2 3 3 1.5 6 1.5C9 1.5 10 3 10 3L11 6H1L2 3Z" stroke="currentColor" stroke-width="1.3"/><line x1="3" y1="8" x2="3" y2="11" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><line x1="6" y1="8" x2="6" y2="11" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><line x1="9" y1="8" x2="9" y2="11" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+      Malinconia
+    </div>
+    <div class="chip" onclick="pickMood(this,'festa')">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1V5M1 6H5M7 6H11M6 7V11M2.5 2.5L5 5M9.5 2.5L7 5M2.5 9.5L5 7M9.5 9.5L7 7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+      Festa
+    </div>
+    <div class="chip" onclick="pickMood(this,'romantico')">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 10C6 10 1.5 7 1.5 4C1.5 2.6 2.6 1.5 4 1.5C4.9 1.5 5.6 2 6 2.7C6.4 2 7.1 1.5 8 1.5C9.4 1.5 10.5 2.6 10.5 4C10.5 7 6 10 6 10Z" stroke="currentColor" stroke-width="1.3"/></svg>
+      Romantico
+    </div>
+    <div class="chip" onclick="pickMood(this,'notte')">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M9 6C9 7.7 7.7 9 6 9C4.3 9 3 7.7 3 6C3 4.3 4.3 3 6 3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M7.5 1.5C8.5 2.5 9 3.7 9 5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+      Notte
+    </div>
+    <div class="chip" onclick="pickMood(this,'coffeeshop')">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 5H8V9C8 10.1 7.1 11 6 11H4C2.9 11 2 10.1 2 9V5Z" stroke="currentColor" stroke-width="1.3"/><path d="M8 6H9.5C10.3 6 11 6.7 11 7.5C11 8.3 10.3 9 9.5 9H8" stroke="currentColor" stroke-width="1.3"/><path d="M4 3V2M6 3V1.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+      Coffeeshop
+    </div>
+  </div>
+
+  <div class="wave-vis" id="waveVis"></div>
+  <div class="track-list" id="trackList"></div>
+  
+  <div id="exportSection" style="margin-top: 40px; display: none; text-align: center; padding: 30px; background: var(--blue-pale); border-radius: 20px;">
+    <h3 style="margin-bottom: 15px; font-size: 18px;">Ti piace questo vibe?</h3>
+    <button class="cta-btn" style="background: var(--spotify-green); margin: 0 auto;" onclick="saveToSpotify()">
+      Esporta su Spotify
+    </button>
+  </div>
+</section>
+
+<!-- RESULTS EXPORT IMPROVEMENTS -->
+<div id="exportSection" style="margin-top: 40px; display: none; text-align: center; padding: 40px; background: var(--surface); border: 1px solid var(--border); border-radius: 24px;">
+  <h3 style="font-family: 'Sora'; margin-bottom: 12px; font-size: 22px; font-weight: 700;">Ti piace questo vibe?</h3>
+  <p style="color: var(--text-3); margin-bottom: 24px; font-size: 15px;">Salva subito questa selezione nel tuo account Spotify.</p>
+  <button class="cta-btn" style="background: var(--spotify-green); margin: 0 auto; padding: 14px 28px; font-size: 15px; font-weight: 600;" onclick="saveToSpotify()">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="margin-right: 8px;"><path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm4.586 14.424c-.18.295-.563.387-.857.207-2.35-1.435-5.309-1.76-8.794-.963-.335.077-.67-.138-.746-.473-.077-.334.138-.67.472-.746 3.82-.873 7.096-.493 9.72 1.108.295.18.387.563.207.857zm1.225-2.72c-.226.367-.706.482-1.072.257-2.69-1.653-6.785-2.13-9.965-1.164-.413.125-.847-.11-.972-.523-.125-.413.11-.847.523-.972 3.632-1.102 8.147-.568 11.23 1.325.366.226.482.706.256 1.072zm.105-2.835C14.692 6.81 9.39 6.634 6.31 7.568a.915.915 0 0 1-1.155-.59c-.19-.533.106-1.11.64-1.3 3.6-1.09 9.444-.888 13.216 1.35.534.317.708.997.39 1.53a.915.915 0 0 1-1.487.31z"/></svg>
+    Esporta su Spotify
+  </button>
+</div>
+
+<!-- BETA LAB: ORGANIZER -->
+<section id="beta-lab" class="beta-section">
+  <div class="beta-card">
+    <div style="position: absolute; top: 24px; left: 50%; transform: translateX(-50%); background: var(--blue); padding: 4px 14px; border-radius: var(--radius-pill); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;">Beta Access</div>
+
+    <h2 style="font-family: 'Sora'; font-size: 32px; font-weight: 700; margin-bottom: 16px; margin-top: 20px;">Vibe Lab: Organizza il tuo Profilo</h2>
+    <p style="color: #94a3b8; font-size: 16px; max-width: 540px; margin: 0 auto 40px; line-height: 1.6;">Porta ordine nel caos. Chiedi all'IA di analizzare la tua libreria Spotify e riorganizzare i brani secondo i tuoi desideri.</p>
+
+    <div id="beta-content">
+      <button class="cta-btn" style="background: var(--white); color: var(--text); margin: 0 auto; padding: 14px 32px; font-size: 15px; font-weight: 600;" onclick="connectSpotify()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" style="margin-right: 8px;"><path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm4.586 14.424c-.18.295-.563.387-.857.207-2.35-1.435-5.309-1.76-8.794-.963-.335.077-.67-.138-.746-.473-.077-.334.138-.67.472-.746 3.82-.873 7.096-.493 9.72 1.108.295.18.387.563.207.857zm1.225-2.72c-.226.367-.706.482-1.072.257-2.69-1.653-6.785-2.13-9.965-1.164-.413.125-.847-.11-.972-.523-.125-.413.11-.847.523-.972 3.632-1.102 8.147-.568 11.23 1.325.366.226.482.706.256 1.072zm.105-2.835C14.692 6.81 9.39 6.634 6.31 7.568a.915.915 0 0 1-1.155-.59c-.19-.533.106-1.11.64-1.3 3.6-1.09 9.444-.888 13.216 1.35.534.317.708.997.39 1.53a.915.915 0 0 1-1.487.31z" fill="currentColor"/></svg>
+        Collega Spotify per iniziare
+      </button>
+    </div>
+
+    <div id="organizer-ui" style="display: none; text-align: left; max-width: 600px; margin: 0 auto;">
+      <label style="display: block; font-size: 14px; font-weight: 500; color: #94a3b8; margin-bottom: 12px; margin-left: 4px;">Cosa vuoi fare con le tue playlist?</label>
+      <textarea id="organizePrompt" class="glass-textarea" rows="3" 
+        placeholder="Es: Prendi i brani più tristi dalla playlist 'Summer' e crea una nuova playlist chiamata 'Rainy Days'"></textarea>
+      <button class="cta-btn" style="margin-top: 20px; width: 100%; padding: 16px; font-size: 15px; font-weight: 600; justify-content: center;" onclick="runOrganizer()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 8px;"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+        Esegui Magia IA
+      </button>
+    </div>
+  </div>
+</section>
+
+<footer style="padding: 60px 24px; text-align: center; border-top: 1px solid var(--border);">
+  <div class="nav-logo" style="justify-content: center; margin-bottom: 20px;">
+    <span class="nav-logo-text"><span>Vibe</span>Playlist</span>
+  </div>
+  <p style="font-size: 13px; color: var(--text-4);">© 2024 VibePlaylist. Powered by Gemini IA & Spotify API.</p>
+</footer>
+
+<!-- App Logic -->
+<script type="module" src="app.js"></script>
+
+</body>
+</html>
