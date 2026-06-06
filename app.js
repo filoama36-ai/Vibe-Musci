@@ -11,12 +11,12 @@ let spotifyAccessToken = localStorage.getItem('spotify_token');
 
 // CONFIGURAZIONE FIREBASE (Sostituisci con i tuoi dati dalla console Firebase)
 const firebaseConfig = {
-    apiKey: "AIzaSy...", // Recuperala da Project Settings -> Web App
+    apiKey: "AIzaSy...", // IMPORTANTE: Inserisci qui la tua API Key reale da Firebase Settings
     authDomain: "engaged-arcanum-483318.firebaseapp.com",
     projectId: "engaged-arcanum-483318",
     storageBucket: "engaged-arcanum-483318.appspot.com",
-    messagingSenderId: "789...", 
-    appId: "1:..."
+    messagingSenderId: "IL_TUO_SENDER_ID", 
+    appId: "IL_TUO_APP_ID",
     databaseURL: "https://engaged-arcanum-483318-n7-default-rtdb.europe-west1.firebasedatabase.app/"
 };
 
@@ -24,23 +24,23 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const provider = new GoogleAuthProvider();
 
-// --- Gestione Autenticazione ---
-window.loginWithGoogle = () => signInWithPopup(auth, provider).catch(console.error);
-window.logout = () => signOut(auth);
-
-onAuthStateChanged(auth, (user) => {
+// --- Gestione UI Stato ---
+function updateUIStatus(name) {
     const loginBtn = document.getElementById('login-btn');
     const profile = document.getElementById('user-profile');
     const userName = document.getElementById('user-name');
-    if (user) {
+    if (name) {
         loginBtn.style.display = 'none';
         profile.style.display = 'flex';
-        userName.textContent = user.displayName;
+        userName.textContent = name;
     } else {
         loginBtn.style.display = 'inline-block';
         profile.style.display = 'none';
     }
-});
+}
+
+// Firebase Auth (silenzioso)
+onAuthStateChanged(auth, (user) => {});
 
 // --- Logica UI ---
 function parseMins(d) { 
@@ -101,7 +101,7 @@ window.pickMood = (el, key) => {
 window.generate = async () => {
     const prompt = document.getElementById('vibeInput').value.trim();
     if (!prompt) return;
-    if (!auth.currentUser) return alert("Accedi con Google per generare la tua playlist!");
+    if (!spotifyAccessToken) return alert("Collega il tuo account Spotify per generare la tua playlist!");
 
     const btn = document.getElementById('genBtn');
     btn.classList.add('loading');
@@ -133,6 +133,32 @@ window.connectSpotify = () => {
     window.location.href = url;
 };
 
+window.spotifyLogout = () => {
+    localStorage.removeItem('spotify_token');
+    spotifyAccessToken = null;
+    updateUIStatus(null);
+    const betaContent = document.getElementById('beta-content');
+    if(betaContent) betaContent.style.display = 'block';
+    const organizerUi = document.getElementById('organizer-ui');
+    if(organizerUi) organizerUi.style.display = 'none';
+};
+
+async function fetchSpotifyUser() {
+    try {
+        const res = await fetch('https://api.spotify.com/v1/me', {
+            headers: { 'Authorization': `Bearer ${spotifyAccessToken}` }
+        });
+        if (res.ok) {
+            const data = await res.json();
+            updateUIStatus(data.display_name);
+        } else {
+            window.spotifyLogout();
+        }
+    } catch (e) {
+        console.error("Spotify User Fetch Error:", e);
+    }
+}
+
 // Cattura il token dopo il redirect
 window.addEventListener('load', () => {
     const hash = window.location.hash.substring(1).split('&').reduce((initial, item) => {
@@ -147,9 +173,12 @@ window.addEventListener('load', () => {
         spotifyAccessToken = hash.access_token;
         localStorage.setItem('spotify_token', hash.access_token);
         window.location.hash = "";
+    }
+    
+    if (spotifyAccessToken) {
+        fetchSpotifyUser();
         checkSpotifyStatus();
     }
-    checkSpotifyStatus();
 });
 
 function checkSpotifyStatus() {
